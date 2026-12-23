@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SIITE LMS</title>
+<style>
+:root{color-scheme:light;--bg:#eef3f1;--card:#fff;--ink:#14302b;--mute:#557069;--line:#c9d8d3;--main:#0f6b5c;--on:#fff;--lock:#a4510b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e1b18;--card:#162925;--ink:#e5f1ed;--mute:#9db8b0;--line:#2c4740;--main:#5cc9b3;--on:#0e1b18;--lock:#f0a45d}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e1b18;--card:#162925;--ink:#e5f1ed;--mute:#9db8b0;--line:#2c4740;--main:#5cc9b3;--on:#0e1b18;--lock:#f0a45d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:42rem;margin:auto;padding:1rem}
+h1{margin:.5rem 0;font-size:1.7rem}h2{font-size:1.1rem;margin:1.5rem 0 .5rem}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+button,input,select{font:inherit;padding:.45rem .8rem;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+button{cursor:pointer}button.on{background:var(--main);border-color:var(--main);color:var(--on)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap;background:var(--card);border-left:4px solid var(--main);padding:.7rem 1rem;margin-bottom:.5rem}
+li.locked{border-color:var(--lock)}
+small{color:var(--mute)}a{color:var(--main)}
+</style>
+</head>
+<body>
+<main>
+<h1>SIITE LMS</h1>
+<p>Synergy Institute of Information Technology and English</p>
+<p><small>Demo: saved only in this browser, no real login.</small></p>
+<div class="row"><button id="tS">Student</button><button id="tA">Admin</button></div>
+<div id="view"></div>
+</main>
+<script>
+let d={students:Array.from({length:100},(_,i)=>({n:"Student "+(i+1),p:false})),modules:[{t:"Module 1: Introduction",u:""},{t:"Module 2: Basics",u:""}]},tab="S",me=0;
+try{const s=JSON.parse(localStorage.getItem("siite"));if(s)d=s}catch(e){}
+const save=()=>{try{localStorage.setItem("siite",JSON.stringify(d))}catch(e){}};
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $=id=>document.getElementById(id);
+function draw(){
+$("tS").className=tab=="S"?"on":"";$("tA").className=tab=="A"?"on":"";
+if(tab=="S"){
+const paid=d.students[me]&&d.students[me].p;
+$("view").innerHTML=`<h2>Your name</h2><select id="who" aria-label="Student">${d.students.map((s,i)=>`<option value="${i}" ${i==me?"selected":""}>${esc(s.n)}</option>`).join("")}</select>
+<h2>Video modules</h2><ul>${d.modules.map(m=>`<li class="${paid?"":"locked"}"><span>${esc(m.t)}</span>${!paid?"<small>Locked. Pay to watch</small>":/^https:\/\//.test(m.u)?`<a href="${esc(m.u)}" target="_blank" rel="noopener">Watch</a>`:"<small>Video not added yet</small>"}</li>`).join("")}</ul>`;
+$("who").onchange=e=>{me=+e.target.value;draw()};
+}else{
+$("view").innerHTML=`<h2>Students (${d.students.length}, paid ${d.students.filter(s=>s.p).length})</h2><input id="q" placeholder="Search name" aria-label="Search students"><ul>${d.students.map((s,i)=>`<li class="${s.p?"":"locked"}"><input data-n="${i}" value="${esc(s.n)}" aria-label="Student name"><button data-i="${i}">${s.p?"Paid ✓":"Mark as paid"}</button></li>`).join("")}</ul>
+<div class="row"><input id="sn" placeholder="Student name" aria-label="Student name"><button id="as">Add student</button></div>
+<h2>Modules</h2><ul>${d.modules.map(m=>`<li><span>${esc(m.t)}</span><small>${m.u?"Video linked":"No video"}</small></li>`).join("")}</ul>
+<div class="row"><input id="mt" placeholder="Module title" aria-label="Module title"><input id="mu" placeholder="https:// video link" aria-label="Video link"><button id="am">Add module</button></div>`;
+document.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const s=d.students[b.dataset.i];s.p=!s.p;save();draw()});
+document.querySelectorAll("[data-n]").forEach(x=>x.onchange=()=>{d.students[x.dataset.n].n=x.value.trim()||d.students[x.dataset.n].n;save()});
+$("q").oninput=e=>document.querySelectorAll("[data-n]").forEach(x=>x.parentNode.style.display=x.value.toLowerCase().includes(e.target.value.toLowerCase())?"":"none");
+$("as").onclick=()=>{const n=$("sn").value.trim();if(n){d.students.push({n,p:false});save();draw()}};
+$("am").onclick=()=>{const t=$("mt").value.trim();if(t){d.modules.push({t,u:$("mu").value.trim()});save();draw()}};
+}}
+$("tS").onclick=()=>{tab="S";draw()};$("tA").onclick=()=>{tab="A";draw()};
+draw();
+</script>
+</body>
+</html>
